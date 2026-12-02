@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revision checklist</title>
+<!--
+  Revision checklist page (research-skills / revision-checklist).
+  One self-contained file. The reviewer comments are embedded as DATA below by build_checklist.py.
+  Your decisions are saved automatically in this browser (localStorage) and can be exported to a
+  .json file, which the skill reads to build the tracked-changes draft, change log and cover letter.
+  Nothing on this page is sent anywhere.
+-->
+<style>
+  :root { --ink:#1d2733; --muted:#5b6876; --line:#d9dee4; --bg:#f4f6f8; --card:#fff;
+          --navy:#1f3a5f; --teal:#227a78; --amber:#b7791f; --red:#b23b3b; --green:#2f7d4a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; font-size:15px; line-height:1.5; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:10; background:var(--navy); color:#fff; padding:12px 24px; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+  header h1 { font-size:18px; margin:0 0 2px; font-weight:bold; }
+  header .sub { font-size:13px; opacity:.85; }
+  .bar { height:10px; background:rgba(255,255,255,.25); border-radius:5px; margin-top:8px; overflow:hidden; }
+  .bar > div { height:100%; background:#7fd1c7; width:0; transition:width .3s; }
+  .counts { font-size:13px; margin-top:4px; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 80px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin-bottom:16px; }
+  .panel h2 { font-size:16px; margin:0 0 8px; color:var(--navy); }
+  .panel ul { margin:6px 0 0 18px; padding:0; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button, .btn { font:inherit; font-size:14px; padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--teal); color:#fff; border-color:var(--teal); }
+  button.chip { border-radius:16px; padding:4px 12px; font-size:13px; }
+  button.chip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  input[type=search] { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; min-width:220px; }
+  .section h2 { font-size:18px; color:var(--navy); margin:28px 0 4px; }
+  .section .intro { color:var(--muted); margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--line); border-radius:8px; margin-bottom:14px; }
+  .card.done { border-left-color:var(--green); }
+  .card.todo { border-left-color:var(--amber); }
+  .card .head { display:flex; gap:10px; align-items:flex-start; padding:12px 16px; cursor:pointer; }
+  .card .head .id { font-weight:bold; color:var(--navy); white-space:nowrap; }
+  .card .head .title { flex:1; font-weight:bold; }
+  .card .head .who { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .status { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .status.done { background:#e2f2e7; color:var(--green); }
+  .status.todo { background:#fbf0dc; color:var(--amber); }
+  .tags { padding:0 16px 8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:1px 8px; border-radius:10px; background:#eef1f4; color:var(--muted); }
+  .tag.data { background:#fde8e8; color:var(--red); }
+  .tag.last { background:#ece6f6; color:#5b3f8c; }
+  .body { padding:0 16px 16px; display:none; }
+  .card.open .body { display:block; }
+  .lbl { font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:14px 0 4px; }
+  blockquote { margin:0; padding:8px 12px; background:#f7f8fa; border-left:3px solid #aab4bf; white-space:pre-wrap; }
+  blockquote.rev { border-left-color:var(--navy); }
+  .findings { background:#eef7f6; border:1px solid #cfe7e4; border-radius:6px; padding:8px 12px; }
+  .sugg { background:#fffaf0; border:1px solid #f1e1bd; border-radius:6px; padding:8px 12px; }
+  .sugg .note { font-size:12px; color:var(--amber); font-weight:bold; }
+  .needs { background:#fdf1f1; border:1px solid #f0caca; border-radius:6px; padding:8px 12px; }
+  .refs li { margin-bottom:6px; }
+  .refs .q { font-style:italic; color:var(--muted); }
+  .conf { font-size:13px; color:var(--muted); margin-top:6px; }
+  .yours { border-top:1px dashed var(--line); margin-top:16px; padding-top:4px; }
+  .decision label { margin-right:16px; white-space:nowrap; }
+  textarea { width:100%; font:inherit; font-size:14px; padding:8px; border:1px solid #b9c2cc; border-radius:6px; min-height:70px; resize:vertical; }
+  .edit { border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin:8px 0; background:#fbfcfd; }
+  .edit .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .edit .small { font-size:12px; color:var(--muted); }
+  .edit .opts { margin-top:4px; font-size:13px; }
+  .cand { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid #eef0f3; }
+  .cand .why { font-size:12px; color:var(--muted); }
+  .warn { color:var(--red); font-size:13px; margin-top:6px; }
+  .donebox { margin-top:12px; font-weight:bold; }
+  .hidden { display:none !important; }
+  .gate { border-left:6px solid var(--amber); }
+  .gate.ready { border-left-color:var(--green); }
+  #legend-table { border-collapse:collapse; font-size:14px; }
+  #legend-table td { padding:3px 14px 3px 0; vertical-align:top; }
+  #legend-table td:first-child { font-weight:bold; color:var(--navy); white-space:nowrap; }
+  .saved { font-size:12px; opacity:.8; margin-left:8px; }
+  @media print {
+    header { position:static; }
+    .tools, .yours button, .head .status { display:none; }
+    .body { display:block !important; }
+    .card { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h-title">Revision checklist</h1>
+  <div class="sub" id="h-sub"></div>
+  <div class="bar"><div id="h-bar"></div></div>
+  <div class="counts"><span id="h-counts"></span><span class="saved" id="h-saved"></span></div>
+</header>
+<main>
+  <div class="panel" id="how">
+    <h2>How this page works</h2>
+    <ul>
+      <li>Each card is one comment from the editor or a reviewer, plus a few "Author check" cards for problems found while preparing (labeled as such).</li>
+      <li><b>Suggestions are starting points only.</b> They never contain replacement text. Every word that goes into the manuscript and the response letter is typed by you.</li>
+      <li>For each card: choose a decision, enter any edits (the exact text to change and your new text), and write your response to the reviewer. Then tick <b>Mark complete</b>.</li>
+      <li>Your work saves automatically in this browser. Click <b>Export my decisions</b> to save a file. That file is what gets turned into the tracked-changes draft. Export often; it is also your backup.</li>
+      <li>The change log and cover letter are built only after every card is complete.</li>
+    </ul>
+    <ul id="meta-notes"></ul>
+  </div>
+
+  <div class="panel hidden" id="legend"><h2>What the card codes mean</h2><table id="legend-table"></table></div>
+
+  <div class="panel gate" id="gate"><h2>Change log and cover letter</h2><div id="gate-text"></div></div>
+
+  <div class="panel" id="needs-panel"><h2>Waiting on data or co-authors</h2><ul id="needs-list"></ul></div>
+
+  <div class="panel tools">
+    <span>Show:</span>
+    <span id="rev-chips"></span>
+    <button class="chip" data-status="all">All</button>
+    <button class="chip" data-status="todo">To do</button>
+    <button class="chip" data-status="done">Complete</button>
+    <input type="search" id="q" placeholder="Search cards">
+    <button id="expand">Open all</button>
+    <button id="collapse">Close all</button>
+    <span style="flex:1"></span>
+    <button class="primary" id="export">Export my decisions</button>
+    <label class="btn">Import<input type="file" id="import" accept=".json" class="hidden"></label>
+    <button onclick="window.print()">Print / PDF</button>
+  </div>
+
+  <div id="sections"></div>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+// ---------- state: one record per card, saved in this browser ----------
+const KEY = DATA.meta.storage_key || "revision_checklist";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+
+function blankState(item) {
+  return {
+    decision: "",            // accept | partly | decline | waiting
+    edits: (item.prefill_edits || []).map(e => Object.assign({ find:"", replace:"", global:false, insert_after:"" }, e)),
+    highlight: [],           // indexes of candidate sentences to highlight in the draft
+    response: "",            // the author's response to the reviewer (author's words only)
+    note: "",                // private note / question for co-authors
+    done: false
+  };
+}
+function st(item) { if (!saved[item.id]) saved[item.id] = blankState(item); return saved[item.id]; }
+function persist() {
+  localStorage.setItem(KEY, JSON.stringify(saved));
+  document.getElementById("h-saved").textContent = "Saved " + new Date().toLocaleTimeString();
+  refreshCounts();
+}
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); e.innerHTML = html; return e; };
+
+// A card counts as complete only when it has a decision and a response, and the author ticked it.
+function problems(item) {
+  const s = st(item), p = [];
+  if (!s.decision) p.push("Choose a decision.");
+  if (!s.response.trim()) p.push("Write your response to the reviewer (it goes in the change log).");
+  if ((s.decision === "accept" || s.decision === "partly") && item.kind !== "highlight" && item.kind !== "deferred"
+      && !s.edits.some(e => e.replace.trim() || e.find.trim())) p.push("No edit entered. If this is response-only, choose 'Decline' or say so in your response.");
+  if (s.decision === "waiting") p.push("Still waiting on data or co-authors.");
+  return p;
+}
+
+// ---------- header and panels ----------
+function refreshCounts() {
+  const items = DATA.items, done = items.filter(i => st(i).done).length;
+  document.getElementById("h-bar").style.width = (100 * done / items.length) + "%";
+  const days = Math.ceil((new Date(DATA.meta.due_date) - new Date()) / 864e5);
+  document.getElementById("h-counts").textContent =
+    `${done} of ${items.length} complete · due ${DATA.meta.due_date} (${days} days)`;
+  const gate = document.getElementById("gate"), ready = done === items.length;
+  gate.classList.toggle("ready", ready);
+  document.getElementById("gate-text").innerHTML = ready
+    ? "<b>All cards are complete.</b> Export your decisions and tell Claude: <i>build the tracked draft, change log and cover letter</i>."
+    : `Locked until every card is complete (${items.length - done} to go). The deferred "do last" card counts too.`;
+  items.forEach(i => {
+    const c = document.getElementById("card-" + i.id); if (!c) return;
+    const d = st(i).done;
+    c.classList.toggle("done", d); c.classList.toggle("todo", !d);
+    const b = c.querySelector(".status"); b.className = "status " + (d ? "done" : "todo"); b.textContent = d ? "Complete" : "To do";
+  });
+  applyFilters();
+}
+
+function buildHeader() {
+  const m = DATA.meta;
+  document.title = "Revision checklist: " + m.manuscript_id;
+  document.getElementById("h-title").textContent = `Revision checklist · ${m.manuscript_id}`;
+  document.getElementById("h-sub").textContent = `${m.journal} · ${m.decision} (${m.decision_date}) · base draft: ${m.base_file.split("/").pop()}`;
+  const ul = document.getElementById("meta-notes");
+  (m.notes || []).forEach(n => ul.appendChild(el("li", {}, esc(n))));
+  if (m.id_legend?.length) {
+    const tb = document.getElementById("legend-table");
+    m.id_legend.forEach(([code, meaning]) => tb.appendChild(el("tr", {}, `<td>${esc(code)}</td><td>${esc(meaning)}</td>`)));
+    document.getElementById("legend").classList.remove("hidden");
+  }
+  const nl = document.getElementById("needs-list");
+  DATA.items.filter(i => i.needs).forEach(i => nl.appendChild(el("li", {}, `<a href="#card-${i.id}">${esc(i.id)}</a> ${esc(i.title)}: ${esc(i.needs)}`)));
+  if (!nl.children.length) document.getElementById("needs-panel").classList.add("hidden");
+  const chips = document.getElementById("rev-chips");
+  ["All reviewers", ...m.reviewers].forEach(r => {
+    const b = el("button", { class:"chip" + (r === "All reviewers" ? " on" : ""), "data-rev":r }, esc(r));
+    b.onclick = () => { chips.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); b.classList.add("on"); applyFilters(); };
+    chips.appendChild(b);
+  });
+}
+
+// ---------- cards ----------
+function editBlock(item, s, idx) {
+  const e = s.edits[idx];
+  const box = el("div", { class:"edit" });
+  box.innerHTML = `
+    <div class="row">
+      <div><div class="small">Text in the manuscript to change (copy it exactly; leave empty if you are inserting new text)</div>
+        <textarea data-f="find">${esc(e.find)}</textarea></div>
+      <div><div class="small">Your new text (empty = delete the text on the left)</div>
+        <textarea data-f="replace">${esc(e.replace)}</textarea></div>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" data-f="global" ${e.global ? "checked" : ""}> Change every occurrence</label>
+      &nbsp; Insert new text after this sentence (only if inserting):
+      <input type="text" data-f="insert_after" value="${esc(e.insert_after)}" style="width:40%">
+      <button data-act="del">Remove this edit</button>
+    </div>`;
+  box.querySelectorAll("[data-f]").forEach(inp => {
+    inp.addEventListener("input", () => { e[inp.dataset.f] = inp.type === "checkbox" ? inp.checked : inp.value; persist(); });
+    inp.addEventListener("change", () => { e[inp.dataset.f] = inp.type === "checkbox" ? inp.checked : inp.value; persist(); });
+  });
+  box.querySelector("[data-act=del]").onclick = () => { s.edits.splice(idx, 1); persist(); renderEdits(item); };
+  return box;
+}
+function renderEdits(item) {
+  const s = st(item), wrap = document.getElementById("edits-" + item.id);
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  s.edits.forEach((_, i) => wrap.appendChild(editBlock(item, s, i)));
+}
+
+function card(item) {
+  const s = st(item);
+  const c = el("div", { class:"card", id:"card-" + item.id, "data-rev":item.reviewer });
+  const tags = (item.tags || []).map(t => `<span class="tag ${/data/i.test(t) ? "data" : ""} ${/last/i.test(t) ? "last" : ""}">${esc(t)}</span>`).join("");
+  let html = `
+    <div class="head"><span class="id">${esc(item.id)}</span><span class="title">${esc(item.title)}</span>
+      <span class="who">${esc(item.reviewer)}</span><span class="status todo">To do</span></div>
+    <div class="tags">${tags}</div>
+    <div class="body">
+      <div class="lbl">What they said</div><blockquote class="rev">${esc(item.quote)}</blockquote>
+      <div class="lbl">Where</div><div>${esc(item.location || "")}</div>`;
+  if (item.current) html += `<div class="lbl">Current text</div><blockquote>${esc(item.current)}</blockquote>`;
+  if (item.findings?.length) html += `<div class="lbl">What I found</div><div class="findings"><ul>${item.findings.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  if (item.needs) html += `<div class="lbl">Needed from data or co-authors</div><div class="needs">${esc(item.needs)}</div>`;
+  if (item.suggestions?.length) html += `<div class="lbl">Suggestions</div><div class="sugg"><div class="note">Jumping-off points only. You decide, and you write the text.</div><ul>${item.suggestions.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${item.confidence ? `<div class="conf"><b>Confidence:</b> ${esc(item.confidence)}</div>` : ""}</div>`;
+  if (item.refs?.length) html += `<div class="lbl">Candidate references (OpenAlex): open and read before citing</div><ul class="refs">${item.refs.map(r =>
+      `<li>${esc(r.cite)} <a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">doi:${esc(r.doi)}</a><br><span class="q">"${esc(r.quote)}"</span></li>`).join("")}</ul>`;
+  if (item.kind === "highlight") {
+    html += `<div class="lbl">Results sentences: tick the ones to highlight in the draft as "belongs in Discussion"</div>` +
+      item.candidates.map((cd, i) => `<div class="cand"><input type="checkbox" data-hl="${i}" ${s.highlight.includes(i) ? "checked" : ""}>
+        <div><div>${esc(cd.text)}</div><div class="why">${esc(cd.where)}: ${esc(cd.why)}</div></div></div>`).join("");
+    if (item.discussion_restates?.length) html += `<div class="lbl">Discussion sentences that restate results (candidates for trimming; add an edit below if you want to cut one)</div><ul>${item.discussion_restates.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  }
+  html += `
+      <div class="yours">
+        <div class="lbl">Your decision</div>
+        <div class="decision">
+          ${[["accept","Accept"],["partly","Accept in part"],["decline","Decline / respond only"],["waiting","Waiting on data or co-authors"]]
+            .map(([v, l]) => `<label><input type="radio" name="dec-${item.id}" value="${v}" ${s.decision === v ? "checked" : ""}> ${l}</label>`).join("")}
+        </div>
+        <div class="lbl">Your edits to the manuscript</div>
+        <div id="edits-${item.id}"></div>
+        <button data-act="add">+ Add an edit</button>
+        ${item.current ? `<button data-act="copy">+ Add an edit starting from the current text</button>` : ""}
+        <div class="lbl">Your response to the reviewer (goes in the change log)</div>
+        <textarea data-f="response">${esc(s.response)}</textarea>
+        <div class="lbl">Private note or question for co-authors (not sent to the journal)</div>
+        <textarea data-f="note" style="min-height:40px">${esc(s.note)}</textarea>
+        <div class="warn" id="warn-${item.id}"></div>
+        <label class="donebox"><input type="checkbox" data-f="done" ${s.done ? "checked" : ""}> Mark complete</label>
+      </div>
+    </div>`;
+  c.innerHTML = html;
+
+  c.querySelector(".head").onclick = () => c.classList.toggle("open");
+  c.querySelectorAll(`input[name="dec-${item.id}"]`).forEach(r => r.onchange = () => { s.decision = r.value; persist(); showWarn(item); });
+  c.querySelectorAll("textarea[data-f]").forEach(t => t.oninput = () => { s[t.dataset.f] = t.value; persist(); showWarn(item); });
+  c.querySelectorAll("[data-hl]").forEach(b => b.onchange = () => {
+    const i = +b.dataset.hl; s.highlight = b.checked ? [...new Set([...s.highlight, i])] : s.highlight.filter(x => x !== i); persist(); });
+  c.querySelector("[data-act=add]").onclick = () => { s.edits.push({ find:"", replace:"", global:false, insert_after:"" }); persist(); renderEdits(item); };
+  const cp = c.querySelector("[data-act=copy]");
+  if (cp) cp.onclick = () => { s.edits.push({ find:item.current, replace:"", global:false, insert_after:"" }); persist(); renderEdits(item); };
+  const done = c.querySelector("input[data-f=done]");
+  done.onchange = () => {
+    const p = problems(item);
+    if (done.checked && p.length) { done.checked = false; showWarn(item, true); return; }
+    s.done = done.checked; persist();
+  };
+  return c;
+}
+function showWarn(item, force) {
+  const w = document.getElementById("warn-" + item.id); if (!w) return;
+  const p = problems(item);
+  w.innerHTML = (force || st(item).done) && p.length ? "Before marking complete: " + p.map(esc).join(" ") : "";
+  if (st(item).done && p.length) { st(item).done = false; document.querySelector(`#card-${item.id} input[data-f=done]`).checked = false; persist(); }
+}
+
+// ---------- filters ----------
+let statusFilter = "all";
+document.querySelectorAll("[data-status]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-status]").forEach(x => x.classList.remove("on")); b.classList.add("on"); statusFilter = b.dataset.status; applyFilters(); });
+document.getElementById("q").oninput = () => applyFilters();
+function applyFilters() {
+  const rev = document.querySelector("#rev-chips .chip.on")?.dataset.rev || "All reviewers";
+  const q = document.getElementById("q").value.toLowerCase();
+  DATA.items.forEach(i => {
+    const c = document.getElementById("card-" + i.id); if (!c) return;
+    const d = st(i).done;
+    const show = (rev === "All reviewers" || i.reviewer === rev)
+      && (statusFilter === "all" || (statusFilter === "done" ? d : !d))
+      && (!q || c.textContent.toLowerCase().includes(q));
+    c.classList.toggle("hidden", !show);
+  });
+  document.querySelectorAll(".section").forEach(sec => sec.classList.toggle("hidden", !sec.querySelector(".card:not(.hidden)")));
+}
+document.getElementById("expand").onclick = () => document.querySelectorAll(".card").forEach(c => c.classList.add("open"));
+document.getElementById("collapse").onclick = () => document.querySelectorAll(".card").forEach(c => c.classList.remove("open"));
+
+// ---------- export / import ----------
+document.getElementById("export").onclick = () => {
+  const out = { meta: DATA.meta, exported_at: new Date().toISOString(), items: {} };
+  DATA.items.forEach(i => out.items[i.id] = Object.assign({ reviewer:i.reviewer, title:i.title, quote:i.quote, location:i.location || "", letter_order:i.letter_order ?? null, kind:i.kind || "", candidates:i.candidates || [] }, st(i)));
+  const blob = new Blob([JSON.stringify(out, null, 1)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${KEY}_decisions_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+};
+document.getElementById("import").onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    if (!confirm(`Replace what is on this page with the decisions in ${f.name}?`)) return;
+    Object.entries(d.items || {}).forEach(([id, v]) => saved[id] = { decision:v.decision, edits:v.edits, highlight:v.highlight || [], response:v.response, note:v.note, done:v.done });
+    persist(); location.reload();
+  });
+};
+
+// ---------- build ----------
+buildHeader();
+const secWrap = document.getElementById("sections");
+DATA.sections.forEach(sec => {
+  const items = DATA.items.filter(i => i.section === sec.id);
+  if (!items.length) return;
+  const s = el("div", { class:"section", id:"sec-" + sec.id }, `<h2>${esc(sec.title)}</h2><p class="intro">${esc(sec.intro || "")}</p>`);
+  items.forEach(i => s.appendChild(card(i)));
+  secWrap.appendChild(s);
+});
+DATA.items.forEach(i => renderEdits(i));
+document.querySelector('[data-status="all"]').classList.add("on");
+refreshCounts();
+</script>
+</body>
+</html>

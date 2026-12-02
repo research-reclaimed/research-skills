@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiry triage</title>
+<!--
+  Inquiry triage page (template). Part of https://github.com/research-reclaimed/research-skills (MIT).
+  Claude fills in SETTINGS and INQUIRIES below on each run. Everything else stays the same.
+  Your changes on the page (moving someone to another list, editing a reply, notes) are saved in
+  this browser only, keyed by each person's id, so a new version of the page keeps them.
+  Nothing on this page is sent anywhere. The Gmail button opens a pre-filled email in YOUR Gmail;
+  nothing is sent until you press Send there.
+-->
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2329; --mute:#5b6773; --line:#d8dde3;
+          --accent:#1f5f8b; --good:#1b7f4b; --maybe:#9a6700; --no:#8a8f96; --flag:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system,"Segoe UI",Arial,sans-serif; }
+  header { background:#1d2d3d; color:#fff; padding:16px 24px; }
+  header h1 { margin:0; font-size:22px; }
+  header .sub { color:#c7d0d9; font-size:13px; margin-top:4px; }
+  main { max-width:1100px; margin:0 auto; padding:16px 24px 60px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 16px; }
+  .tabs button { border:1px solid var(--line); background:#fff; border-radius:16px; padding:5px 12px; cursor:pointer; font:inherit; font-size:14px; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .help { color:var(--mute); font-size:13px; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .top { display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .name { font-weight:700; font-size:17px; }
+  .meta { color:var(--mute); font-size:13px; }
+  .fit { font-weight:700; font-size:13px; padding:1px 8px; border-radius:10px; border:1px solid currentColor; }
+  .fit.strong { color:var(--good); } .fit.possible { color:var(--maybe); } .fit.unlikely { color:var(--no); }
+  .status { font-size:13px; margin-top:6px; }
+  .status.flag { color:var(--flag); font-weight:600; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px; }
+  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  h3 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0 0 4px; }
+  textarea { width:100%; min-height:170px; font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  textarea.note { min-height:54px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .btn { border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:6px; padding:5px 12px; cursor:pointer; font:inherit; font-size:14px; text-decoration:none; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  select { font:inherit; font-size:14px; padding:4px; }
+  .empty { color:var(--mute); font-style:italic; padding:20px 0; }
+  .demo { background:#fff4ce; border:1px solid #e3c766; padding:8px 12px; border-radius:6px; margin:12px 0; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Inquiry triage</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main>
+  <div id="demo"></div>
+  <div class="tabs" id="tabs"></div>
+  <p class="help">Move a person to another list with the drop-down. Edit any reply; your edits stay in this browser.
+     "Open in Gmail" starts a new email in your own Gmail with the reply filled in. Nothing is sent until you press Send there.</p>
+  <div id="list"></div>
+</main>
+
+<script>
+/* ===== SETTINGS: filled in by Claude from settings.md ===== */
+const SETTINGS = /*SETTINGS_START*/{
+  "page_title": "Prospective student inquiries (DEMO)",
+  "owner_first_name": "Sam",
+  "booking_link": "https://example.com/book-a-30-minute-call",
+  "last_checked": "2026-11-12",
+  "demo": true
+}/*SETTINGS_END*/;
+
+/* ===== INQUIRIES: one record per person, filled in by Claude =====
+   id         stable id; never change it between versions (your page edits are saved under it)
+   bucket     reply | booked | waiting | pass | done   (Claude's starting suggestion)
+   name, email, received (yyyy-mm-dd), role (what they asked about), location
+   summary    2-3 sentences from the email text only
+   fit        strong | possible | unlikely, with fit_reason (one line, from what they wrote)
+   attachments  file names only (not opened unless the user asked)
+   status     what has happened since: replied, booked a call, draft saved, etc.
+   flag       anything the owner must check (e.g. "asked about funding you can't promise")
+   subject, reply   the draft reply                                                    */
+const INQUIRIES = /*INQUIRIES_START*/[
+  { "id":"demo-001", "bucket":"reply", "name":"Alex Rivera", "email":"alex.rivera@example.edu", "received":"2026-11-10",
+    "role":"PhD, Fall 2027", "location":"U.S.",
+    "summary":"Senior in marine biology with two summers of seagrass fieldwork. Interested in food-web modeling and asks whether you are taking PhD students for Fall 2027.",
+    "fit":"strong", "fit_reason":"Field experience plus a stated interest in modeling matches the lab's main project.",
+    "attachments":["Rivera_CV.pdf"], "status":"No reply yet.", "flag":"",
+    "subject":"Re: Prospective PhD student, Fall 2027",
+    "reply":"Hi Alex,\n\nThanks for reaching out, and for the clear summary of your seagrass work. I am recruiting a PhD student for Fall 2027, and I'd be glad to talk. Please pick a 30-minute time here: {booking_link}\n\nBest,\nSam" },
+  { "id":"demo-002", "bucket":"booked", "name":"Jordan Lee", "email":"jordan.lee@example.org", "received":"2026-11-03",
+    "role":"MS, Fall 2027", "location":"Outside U.S.",
+    "summary":"Recent graduate working as a field technician. Asks about MS options and funding.",
+    "fit":"possible", "fit_reason":"Strong field skills; research interests are broader than the lab's focus.",
+    "attachments":[], "status":"Booked a call for Tue 17 Nov, 1:00 pm (calendar confirmation).", "flag":"Asked about guaranteed funding. Don't promise it in writing.",
+    "subject":"Re: MS opportunities", "reply":"" },
+  { "id":"demo-003", "bucket":"pass", "name":"Casey Morgan", "email":"casey.m@example.com", "received":"2026-11-01",
+    "role":"Postdoc", "location":"U.S.",
+    "summary":"Mass email to many faculty; no mention of the lab's research.",
+    "fit":"unlikely", "fit_reason":"Generic inquiry; research area does not overlap.",
+    "attachments":["CV.pdf"], "status":"No reply yet.", "flag":"",
+    "subject":"Re: Postdoctoral position inquiry",
+    "reply":"Hi Casey,\n\nThank you for your interest. I don't have a postdoctoral position open at the moment, but I wish you the best in your search.\n\nBest,\nSam" }
+]/*INQUIRIES_END*/;
+
+/* ===== Page code (no need to change) ===== */
+const BUCKETS = [["reply","To reply"],["booked","Call booked"],["waiting","Waiting on them"],["pass","Polite no"],["done","Done"]];
+const KEY = "inquiryTriage:" + SETTINGS.page_title;
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+let view = "reply";
+
+function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function state(p) { return Object.assign({ bucket:p.bucket, reply:(p.reply||"").replaceAll("{booking_link}", SETTINGS.booking_link), note:"" }, saved[p.id] || {}); }
+function store(id, patch) { saved[id] = Object.assign(state(INQUIRIES.find(p => p.id === id)), saved[id] || {}, patch); localStorage.setItem(KEY, JSON.stringify(saved)); }
+
+function gmailLink(p, body) {
+  return "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(p.email) +
+         "&su=" + encodeURIComponent(p.subject || "") + "&body=" + encodeURIComponent(body);
+}
+
+function render() {
+  document.getElementById("title").textContent = SETTINGS.page_title;
+  document.getElementById("sub").textContent = INQUIRIES.length + " people · email checked through " + SETTINGS.last_checked;
+  document.getElementById("demo").innerHTML = SETTINGS.demo ? '<div class="demo"><b>Demo page.</b> These people are invented. Run the inquiry-triage skill to build your own.</div>' : "";
+  const counts = {}; INQUIRIES.forEach(p => { const b = state(p).bucket; counts[b] = (counts[b] || 0) + 1; });
+  document.getElementById("tabs").innerHTML = BUCKETS.map(([k, label]) =>
+    `<button class="${k === view ? "on" : ""}" data-tab="${k}">${label} (${counts[k] || 0})</button>`).join("") +
+    `<button class="${view === "all" ? "on" : ""}" data-tab="all">All (${INQUIRIES.length})</button>`;
+  const people = INQUIRIES.filter(p => view === "all" || state(p).bucket === view)
+                          .sort((a, b) => (a.received < b.received ? -1 : 1));
+  document.getElementById("list").innerHTML = people.length ? people.map(p => {
+    const s = state(p);
+    const opts = BUCKETS.map(([k, l]) => `<option value="${k}" ${k === s.bucket ? "selected" : ""}>${l}</option>`).join("");
+    return `<div class="card">
+      <div class="top">
+        <div><span class="name">${esc(p.name)}</span> <span class="meta">· ${esc(p.role)} · ${esc(p.location)} · wrote ${esc(p.received)}</span></div>
+        <span class="fit ${esc(p.fit)}">${esc(p.fit)} fit</span>
+      </div>
+      <div class="meta">${esc(p.email)}${p.attachments && p.attachments.length ? " · attached: " + p.attachments.map(esc).join(", ") : ""}</div>
+      <div class="status">${esc(p.status)}</div>
+      ${p.flag ? `<div class="status flag">Check: ${esc(p.flag)}</div>` : ""}
+      <div class="grid">
+        <div>
+          <h3>What they wrote</h3><div>${esc(p.summary)}</div>
+          <h3 style="margin-top:10px">Why this fit</h3><div>${esc(p.fit_reason)}</div>
+          <h3 style="margin-top:10px">Your note</h3>
+          <textarea class="note" data-note="${esc(p.id)}" placeholder="Private note (saved in this browser)">${esc(s.note)}</textarea>
+        </div>
+        <div>
+          <h3>Reply</h3>
+          <textarea data-reply="${esc(p.id)}" placeholder="No draft yet. Write one here, or ask Claude to draft it.">${esc(s.reply)}</textarea>
+          <div class="row">
+            <a class="btn primary" target="_blank" rel="noopener" data-gmail="${esc(p.id)}" href="${gmailLink(p, s.reply)}">Open in Gmail</a>
+            <button class="btn" data-copy="${esc(p.id)}">Copy reply</button>
+            <label class="meta">Move to <select data-move="${esc(p.id)}">${opts}</select></label>
+          </div>
+        </div>
+      </div></div>`;
+  }).join("") : '<div class="empty">Nobody in this list.</div>';
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.tab) { view = t.dataset.tab; render(); }
+  if (t.dataset.copy) { navigator.clipboard.writeText(state(INQUIRIES.find(p => p.id === t.dataset.copy)).reply); t.textContent = "Copied"; setTimeout(() => t.textContent = "Copy reply", 1500); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.move) { store(t.dataset.move, { bucket:t.value }); render(); }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.reply) {
+    store(t.dataset.reply, { reply:t.value });
+    const p = INQUIRIES.find(x => x.id === t.dataset.reply);
+    const a = document.querySelector(`[data-gmail="${CSS.escape(p.id)}"]`); if (a) a.href = gmailLink(p, t.value);
+  }
+  if (t.dataset.note) store(t.dataset.note, { note:t.value });
+});
+render();
+</script>
+</body>
+</html>

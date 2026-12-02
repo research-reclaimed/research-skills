@@ -2,7 +2,7 @@
 
 Small, practical add-ons ("skills") for [Claude Code](https://claude.com/claude-code) that take
 recurring, fiddly parts of academic work off your plate: setting up a project, checking citations,
-planning a talk. They are written for faculty, postdocs and graduate students. **You do not need
+working through a revise-and-resubmit, planning a talk. They are written for faculty, postdocs and graduate students. **You do not need
 to know how to code to use them.**
 
 Made by Kris Lewis, PhD (marine ecosystem modeler and faculty member) as part of
@@ -27,10 +27,11 @@ You can open any `SKILL.md` in a text editor and read exactly what it will do. N
 |---|---|
 | [`new-project`](#new-project) | Set up every new paper, analysis or course the same way, with a notebook README and private GitHub backup |
 | [`citation-check`](#citation-check) | Confirm every reference in a document is real and correctly described, and line up each claim with what the paper says |
+| [`revision-checklist`](#revision-checklist) | Turn a long revise-and-resubmit letter into a step-by-step checklist where **you** write every change, then get a tracked-changes draft with a proof that nothing else was touched |
 | [`talk-story-planner`](#talk-story-planner) | Find the story for a seminar or job talk before you make a single slide |
+| [`inquiry-triage`](#inquiry-triage) | Turn a pile of "can I join your lab?" emails into one page with summaries, fit notes and draft replies |
+| [`pcard`](#pcard-purchase-card-reconciliation) | Build the monthly purchase-card receipt packet your department administrator asks for |
 | [`templates/CLAUDE.md`](#claudemd-template) | A starter set of standing rules for researchers (never invent citations, raw data is read-only, ...) |
-
-Coming next: a purchase-card (P-Card) reconciliation skill and a prospective-student email triage skill.
 
 ---
 
@@ -97,6 +98,106 @@ check finds both in about a minute.
 
 ---
 
+### revision-checklist
+
+**Who it's for:** anyone facing a revise-and-resubmit with a long list of reviewer comments.
+
+**Why it exists:** reviewer reports are changing. Surveys and large studies show that many
+reviewers now use AI tools to help write their reports, often against journal policy, and
+AI-written reviews tend to be long and detailed (see [the evidence](#why-revisions-are-getting-heavier)).
+An author can end up with 50 or more separate requests, each needing its own change and its own
+reply. That is a lot of careful, tedious bookkeeping. This skill handles the bookkeeping so your
+time goes into the science and the writing.
+
+**It is designed to be above board.** It does not use AI to write your paper or your replies.
+
+- **You write every word.** The skill never drafts replacement sentences for the manuscript or the
+  response letter, not even for a typo. Its suggestions say *what* a comment is asking for and
+  *why*, as a starting point for your own thinking.
+- **You make every decision.** Each comment gets a card. You choose accept, accept in part or
+  decline, type your own edit and your own reply, and mark it complete. Nothing moves forward
+  until every card is done.
+- **Every change is visible.** Your edits go into a copy of the manuscript as ordinary Word
+  tracked changes under your name, so you and your co-authors can accept or reject each one.
+  The original file is never modified.
+- **A separate check proves nothing else changed.** After the draft is built, an independent
+  program (no AI, and no code shared with the program that made the edits) compares it with
+  your original. It confirms that:
+  - rejecting every tracked change gives back your original text exactly, character for character;
+  - formatting, layout, figures, footnotes, comments and citation fields are untouched;
+  - every tracked change matches an edit you typed, and nothing else was added;
+  - every edit you asked for is either in the draft or listed for you to fix.
+
+  It writes a plain-language audit report that lists every change next to the comment it answers.
+  If any check fails, the draft is not handed over. The same files always give the same result,
+  so anyone can rerun the check.
+- **Facts are labeled.** When the skill checks your data or finds candidate references, it says
+  where each fact came from and how sure it is. References are offered as leads to read, never
+  added to your manuscript for you.
+- **Nothing is sent.** Emails to co-authors (for example, asking for code or data) are saved as
+  drafts for you to edit and send.
+
+**When you'd use it:** the decision letter has arrived, the deadline is six weeks away, and three
+reviewers have sent 49 comments between them. You type `/revision-checklist`.
+
+**What it does:**
+1. Finds the decision letter (in Gmail, or you paste it in) and the manuscript version the
+   reviewers read.
+2. Asks you a few questions, for example how you want large restructuring shown.
+3. Builds one page on your computer with a card for each comment: the reviewer's exact words,
+   the current text it refers to, what your data show (if you share the data folder), and
+   points to consider. A legend explains the card codes (R2-5 = Reviewer 2, comment 5).
+4. You work through the cards in as many sittings as you like. Your work saves in the browser,
+   and **Export my decisions** saves a backup file.
+5. When every card is complete, it builds the tracked-changes draft, runs the independent check,
+   and makes two Word files: the response to reviewers (each comment with your reply, copied
+   word for word) and a cover letter **outline** with prompts for you to write.
+
+**What you still do:** read every comment, decide, write every edit and every reply, write the
+cover letter, and look over the tracked draft in Word before sending it to co-authors.
+
+**What you need:** Claude Code, Python 3 with `python-docx` (`pip install python-docx`), and the
+manuscript as a Word file. The Gmail connector is optional.
+
+**Limits:** an edit must sit within one paragraph (split longer ones). Text that is already inside
+a tracked change or a hyperlink is not searched; anything skipped is listed, never silently
+dropped. Figures and reference-manager libraries are yours to update.
+
+**Try it:** `python3 skills/revision-checklist/test/run_test.py` builds a made-up manuscript and
+runs every step, including six deliberate tampering attempts that the check must catch.
+
+#### Why revisions are getting heavier
+
+These are the sources behind the "Why it exists" paragraph. Most studies so far come from
+computer-science conferences, where reviews are public; evidence from journals in other fields is
+mostly from surveys.
+
+- **Reviewers are using AI, often against policy.** In a 2025 IOP Publishing survey of reviewers,
+  "More than one-third of respondents admitted to already using generative AI to write or augment
+  peer review reports, even though this is against the policies of a lot of publishers." The
+  report concludes that "current policies are not preventing widespread use."
+  [IOP Publishing, *AI and Peer Review 2025*](https://ioppublishing.org/ai-and-peer-review-2025-conclusion/)
+- **About half of reviewers say they use AI.** A Frontiers survey of 1,645 researchers (May–June
+  2025) reports "53% of reviewers now using AI tools," with many relying on AI "for drafting
+  reports or summarizing findings." [Frontiers, 15 Dec 2025](https://www.frontiersin.org/news/2025/12/15/most-peer-reviewers-now-use-ai-and-publishing-policy-must-keep-pace)
+- **Measured in real reviews.** At four AI conferences in 2023–24, an estimated "between 6.5% and
+  16.9% of text submitted as peer reviews ... could have been substantially modified by LLMs."
+  Liang et al. 2024, ICML. https://doi.org/10.48550/arxiv.2403.07183 . At ICLR 2024, "at least
+  15.8% of reviews were written with AI assistance." Russo et al. 2025, *Proc. ACM Hum.-Comput.
+  Interact.* https://doi.org/10.1145/3757667
+- **AI-written reviews are longer and more detailed.** Comparing 11,000 model-generated reviews
+  with human reviews of the same papers, "LLMs tend to generate longer, more complex reviews, yet
+  frequently overlook the atomic weaknesses noted by human reviewers." Żurawicki et al. 2026,
+  preprint. https://doi.org/10.48550/arxiv.2605.29815 . A second study found that "current LLMs
+  can generate detailed and fluent reviews but exhibit systematic weaknesses, such as overly
+  positive recommendations, generic criticism." Fichtl et al. 2026, preprint.
+  https://doi.org/10.48550/arxiv.2608.03581
+- **A caution on the numbers.** AI detectors can mistake a human review that was only polished by
+  AI for a fully AI-written one, so detector-based estimates "should be interpreted with caution."
+  Saha et al. 2026, ICML. https://doi.org/10.48550/arxiv.2603.20450
+
+---
+
 ### talk-story-planner
 
 **Who it's for:** anyone giving a seminar, job talk, conference talk or guest lecture who has
@@ -122,6 +223,78 @@ anything else `[VERIFY]`, and never invents numbers. If you start going in circl
 choices instead of adding more.
 
 **What you need:** Claude Code and a folder with your papers (PDFs).
+
+---
+
+### inquiry-triage
+
+**Who it's for:** faculty who get emails from prospective PhD and master's students, postdocs,
+research assistants or undergraduate interns, especially during recruiting season.
+
+**When you'd use it:** It's November and 25 people have written asking about joining your lab.
+Some you answered, some booked a call, some you meant to answer three weeks ago. You type
+`/inquiry-triage`.
+
+**What it does:**
+1. Searches your Gmail for inquiries since the last run and checks your Sent mail, drafts and
+   calendar, so it knows who you've already answered and who booked a call.
+2. Builds one page on your computer with a card for each person:
+   - their name, the role they asked about, and a 2-3 sentence summary of what they wrote;
+   - a fit rating with the reason (a suggestion based only on their email);
+   - attachment names and anything you need to decide (for example, "asked about guaranteed funding");
+   - a draft reply in your voice with your booking link.
+3. Sorts people into lists: *To reply*, *Call booked*, *Waiting on them*, *Polite no* and *Done*.
+   You move people between lists and edit replies on the page. **Open in Gmail** starts a
+   filled-in email in your own Gmail.
+4. Next time, it updates the same page, adds new people, and keeps your edits.
+
+**What you still do:** read, decide, edit, and press Send. It never sends email, and it doesn't
+open CVs or transcripts unless you ask.
+
+**What you need:** Claude Code with the Gmail connector turned on. The Google Calendar connector
+is optional; it's used to spot booked calls. You also need a booking link (Google Calendar
+appointment page, Calendly or similar).
+
+**Privacy:** the page stays on your computer. The skill never records nationality, ethnicity,
+age, gender or similar details. Location is recorded only as "U.S.", "Outside U.S." or "not
+stated", for visa timelines. Check your institution's rules before using AI tools with applicant
+email.
+
+**Try it:** double-click `skills/inquiry-triage/template.html` to see the page with three invented people.
+
+---
+
+### pcard (purchase-card reconciliation)
+
+**Who it's for:** faculty and lab managers who hold a university purchasing card and must send
+their department a monthly packet of receipts.
+
+**When you'd use it:** Your administrator emails the monthly statement and a coversheet, due in
+four days. Six charges, receipts scattered across Downloads, Gmail and a student's order
+confirmation. You type `/pcard`.
+
+**What it does:**
+1. Finds the statement email and reads the statement into a list of charges.
+2. Hunts for a receipt for every charge in your P-Card folder, your Downloads folder and Gmail,
+   including receipts from lab members who used the card. It lists what's missing and where to look.
+3. Files the receipts in a folder for that month, renamed by date, vendor and amount, and combines
+   them into the single PDF your administrator wants.
+4. Drafts a one-line comment for each charge (what it was, what it's for, which fund), for you to
+   confirm.
+5. Writes a step-by-step to-do (a Word document) and drafts the reply to your administrator in Gmail.
+
+**What you still do:** download a few email attachments it can't fetch, confirm which fund each
+charge goes on, paste the comments into your finance system, sign the coversheet, attach two
+files, and press Send.
+
+**What you need:** Claude Code with the Gmail connector, and Python or R (both versions are
+included). On first run it asks for your details (card last 4 digits, administrator, usual funds)
+and saves them in `settings.md`, which stays on your computer.
+
+**Limits:** it was built for the University of Rhode Island process and statement layout
+(JPMorgan statements). Other universities' statements and steps will need changes. Describe
+yours to Claude, or paste in your administrator's instructions email, and ask it to adapt the
+skill. It never sends email, signs anything or alters a receipt.
 
 ---
 
@@ -192,6 +365,13 @@ Good habits:
 - The skills run on your own computer. Nothing is sent to the author.
 - `citation-check` sends only DOIs to public scholarly databases (Crossref, OpenAlex, Semantic
   Scholar). It does not send your document. It adds a contact email only if you set one yourself.
+- `pcard` and `inquiry-triage` read your email through Claude's Gmail connector, so the text of
+  those emails is processed by Anthropic's AI service, as with anything else you show Claude.
+  Neither skill sends email. Your personal details live in a `settings.md` file on your computer,
+  which is excluded from git.
+- `revision-checklist` keeps your manuscript, decision letter and checklist on your computer.
+  Claude reads them to build the checklist, as with anything else you show Claude. It sends only
+  search terms to scholarly databases when looking for candidate references.
 - If your work involves student records, human-subject data or unpublished collaborator data,
   check your institution's rules on AI tools before using any AI assistant with it.
 

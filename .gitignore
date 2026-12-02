@@ -10,3 +10,8 @@ __pycache__/
 # Output from running the citation check (may contain your documents' text)
 citation_reports/
 _qa/
+# Personal settings for pcard and inquiry-triage (names, emails, card digits)
+settings.md
+# Triage pages and P-Card packets made by the skills
+inquiry-triage.html
+previous-versions/
