@@ -27,7 +27,7 @@ You can open any `SKILL.md` in a text editor and read exactly what it will do. N
 |---|---|
 | [`new-project`](#new-project) | Set up every new paper, analysis or course the same way, with a notebook README and private GitHub backup |
 | [`citation-check`](#citation-check) | Confirm every reference in a document is real and correctly described, and line up each claim with what the paper says |
-| [`revision-checklist`](#revision-checklist) | Turn a long revise-and-resubmit letter into a step-by-step checklist where **you** write every change, then get a tracked-changes draft with a proof that nothing else was touched |
+| [`revision-checklist`](#revision-checklist) | Turn a long revise-and-resubmit letter into a step-by-step checklist where **you** write every change, then get a tracked-changes draft and an independent audit confirming that only your requested edits were made |
 | [`talk-story-planner`](#talk-story-planner) | Find the story for a seminar or job talk before you make a single slide |
 | [`inquiry-triage`](#inquiry-triage) | Turn a pile of "can I join your lab?" emails into one page with summaries, fit notes and draft replies |
 | [`pcard`](#pcard-purchase-card-reconciliation) | Build the monthly purchase-card receipt packet your department administrator asks for |
